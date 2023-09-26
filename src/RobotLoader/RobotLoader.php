@@ -7,10 +7,8 @@
 
 namespace Nette\Loaders;
 
-use Nette;
-use Nette\Utils\{FileSystem, Helpers};
-use SplFileInfo;
-use function extension_loaded, function_exists, is_array, ord, sprintf, strlen;
+use function extension_loaded, function_exists, is_array, is_string, ord, sprintf, strlen;
+use const PHP_OS_FAMILY;
 
 
 /**
@@ -60,7 +58,7 @@ class RobotLoader
 	public function __construct()
 	{
 		if (!extension_loaded('tokenizer')) {
-			throw new Nette\NotSupportedException('PHP extension Tokenizer is not loaded.');
+			throw new \LogicException('PHP extension Tokenizer is not loaded.');
 		}
 	}
 
@@ -219,12 +217,11 @@ class RobotLoader
 
 		foreach ($this->scanPaths as $path) {
 			$iterator = is_file($path)
-				? [new SplFileInfo($path)]
+				? [$path]
 				: $this->createFileIterator($path);
 
-			foreach ($iterator as $fileInfo) {
-				$mtime = $fileInfo->getMTime();
-				$file = $fileInfo->getPathname();
+			foreach ($iterator as $file) {
+				$mtime = (int) filemtime($file);
 				$foundClasses = isset($files[$file]) && $files[$file] === $mtime
 					? ($classes[$file] ?? [])
 					: $this->scanPhp($file);
@@ -238,7 +235,7 @@ class RobotLoader
 
 				foreach ($foundClasses as $class) {
 					if (isset($this->classes[$class])) {
-						throw new Nette\InvalidStateException(sprintf(
+						throw new \RuntimeException(sprintf(
 							'Ambiguous class %s resolution; defined in %s and in %s.',
 							$class,
 							$this->classes[$class][0],
@@ -256,12 +253,12 @@ class RobotLoader
 
 	/**
 	 * Creates a recursive file iterator for the given directory, applying ignore and exclude filters.
-	 * @throws Nette\IOException  If the directory does not exist.
+	 * @throws \RuntimeException  If the directory does not exist.
 	 */
-	private function createFileIterator(string $dir): Nette\Utils\Finder
+	private function createFileIterator(string $dir): \Generator
 	{
 		if (!is_dir($dir)) {
-			throw new Nette\IOException(sprintf("Directory '%s' not found.", $dir));
+			throw new \RuntimeException(sprintf("Directory '%s' not found.", $dir));
 		}
 
 		$dir = realpath($dir) ?: $dir; // realpath does not work in phar
@@ -272,11 +269,49 @@ class RobotLoader
 			}
 		}
 
-		return Nette\Utils\Finder::findFiles($this->acceptFiles)
-			->filter($filter = fn(SplFileInfo $file) => $file->getRealPath() === false || !isset($disallow[$file->getRealPath()]))
-			->descentFilter($filter)
-			->from($dir)
-			->exclude($this->ignoreDirs);
+		yield from $this->traverseDir($dir, $disallow);
+	}
+
+
+	/** @param  array<string, true>  $disallow */
+	private function traverseDir(string $dir, array $disallow): \Generator
+	{
+		try {
+			$files = new \FilesystemIterator(
+				$dir,
+				\FilesystemIterator::FOLLOW_SYMLINKS
+				| \FilesystemIterator::SKIP_DOTS
+				| \FilesystemIterator::CURRENT_AS_PATHNAME
+				| \FilesystemIterator::UNIX_PATHS,
+			);
+		} catch (\RuntimeException) {
+			return;
+		}
+
+		foreach ($files as $file) {
+			assert(is_string($file));
+			$realPath = realpath($file);
+			$file = $realPath ?: $file;
+			if ($realPath && isset($disallow[$realPath])) {
+				continue;
+			} elseif (is_dir($file) && !self::matches(basename($file), $this->ignoreDirs)) {
+				yield from $this->traverseDir($file, $disallow);
+			} elseif (is_file($file) && self::matches(basename($file), $this->acceptFiles)) {
+				yield $file;
+			}
+		}
+	}
+
+
+	/** @param  list<string>  $masks */
+	private static function matches(string $file, array $masks): bool
+	{
+		foreach ($masks as $mask) {
+			if (fnmatch($mask, $file)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 
@@ -302,7 +337,7 @@ class RobotLoader
 			}
 
 			if (isset($prevFile)) {
-				throw new Nette\InvalidStateException(sprintf(
+				throw new \RuntimeException(sprintf(
 					'Ambiguous class %s resolution; defined in %s and in %s.',
 					$class,
 					$prevFile,
@@ -450,10 +485,9 @@ class RobotLoader
 	 */
 	public function setCacheDirectory(string $dir): static
 	{
-		if (!FileSystem::isAbsolute($dir)) {
-			throw new Nette\InvalidArgumentException("Cache directory must be absolute, '$dir' given.");
+		if (!is_dir($dir) && !@mkdir($dir, recursive: true) && !is_dir($dir)) { // @ - dir may already exist
+			throw new \RuntimeException("Unable to create directory '$dir'");
 		}
-		FileSystem::createDir($dir);
 		$this->cacheDirectory = $dir;
 		return $this;
 	}
@@ -483,7 +517,7 @@ class RobotLoader
 		// 1) We want to do as little as possible IO calls on production and also directory and file can be not writable (#19)
 		// so on Linux we include the file directly without shared lock, therefore, the file must be created atomically by renaming.
 		// 2) On Windows file cannot be renamed-to while is open (ie by include() #11), so we have to acquire a lock.
-		$lock = Helpers::IsWindows
+		$lock = PHP_OS_FAMILY === 'Windows'
 			? $this->acquireLock("$file.lock", LOCK_SH)
 			: null;
 
@@ -538,14 +572,14 @@ class RobotLoader
 	{
 		$tmp = "$file.tmp";
 		if (file_put_contents($tmp, $content) !== strlen($content)) {
-			$error = Helpers::getLastError();
+			$error = error_get_last()['message'] ?? '';
 			@unlink($tmp); // @ file may not exist
 			throw new \RuntimeException(sprintf("Unable to create '%s'. %s", $file, $error));
 		}
 
 		for ($attempt = 1; !@rename($tmp, $file); $attempt++) { // @ is escalated to exception
-			if ($attempt >= 3 || !Helpers::IsWindows) {
-				$error = Helpers::getLastError();
+			if ($attempt >= 3 || PHP_OS_FAMILY !== 'Windows') {
+				$error = error_get_last()['message'] ?? '';
 				@unlink($tmp); // @ file may be locked
 				throw new \RuntimeException(sprintf("Unable to create '%s'. %s", $file, $error));
 			}
