@@ -2,7 +2,6 @@
 
 /**
  * Test: Nette\Loaders\RobotLoader loading from PHAR.
- *
  * @phpIni phar.readonly=0
  */
 
