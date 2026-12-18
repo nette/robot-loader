@@ -10,7 +10,7 @@ namespace Nette\Loaders;
 use Nette;
 use Nette\Utils\{FileSystem, Helpers};
 use SplFileInfo;
-use function extension_loaded, function_exists, is_array, sprintf, strlen;
+use function extension_loaded, function_exists, in_array, is_array, ord, sprintf, strlen;
 
 
 /**
@@ -376,9 +376,9 @@ class RobotLoader
 				$expected = null;
 			}
 
-			if ($token->text === '{') {
+			if (in_array($token->id, [ord('{'), T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES], true)) {
 				$level++;
-			} elseif ($token->text === '}') {
+			} elseif ($token->id === ord('}')) {
 				$level--;
 			}
 		}
