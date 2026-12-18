@@ -57,9 +57,11 @@ The token scan (`\PhpToken::tokenize(..., TOKEN_PARSE)`) records a class/interfa
 trait/enum name **only when the current brace `$level` equals `$minLevel`**.
 `$minLevel` is 0 for a file-level namespace and **1 for a braced `namespace { }`**,
 so declarations are captured at the namespace's base level and **anything nested
-inside a function or conditional is ignored**. A `ParseError` is rethrown with the
-offending file path patched in (via reflection on the exception's `file`), unless
-`reportParseErrors` is off.
+inside a function or conditional is ignored**. `$level` is counted **by token id, not
+by token text**: a fragment of an interpolated string can be exactly `{` or `}`,
+and `${` opens a level that a plain `}` closes. A `ParseError` is rethrown with
+the offending file path patched in (via reflection on the exception's `file`),
+unless `reportParseErrors` is off.
 
 ## Cache atomicity: the platform split (highest-value, most "why")
 
@@ -96,10 +98,12 @@ lock on Windows, exclusive lock + double-check to write, atomic rename to publis
 ## Cache key = scan configuration + format version
 
 The cache file name is `hash('xxh128', serialize(generateCacheKey()))`, where the
-key is `[ignoreDirs, acceptFiles, scanPaths, excludeDirs, 'v2']`. Changing scan
+key is `[ignoreDirs, acceptFiles, scanPaths, excludeDirs, 'v3']`. Changing scan
 configuration therefore addresses a **different** cache file (no stale reuse), and
-the trailing `'v2'` is the format-version tag to bump when the persisted tuple
-changes. `generateCacheKey()` is `protected` — the extension point for subclasses.
+the trailing `'v3'` is the format-version tag to bump when the persisted tuple
+changes **or when `scanPhp` starts finding different classes**, because files with
+an unchanged mtime are not rescanned. `generateCacheKey()` is `protected` — the
+extension point for subclasses.
 
 ## Navigation map
 

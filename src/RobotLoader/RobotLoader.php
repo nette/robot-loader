@@ -10,7 +10,7 @@ namespace Nette\Loaders;
 use Nette;
 use Nette\Utils\{FileSystem, Helpers};
 use SplFileInfo;
-use function extension_loaded, function_exists, is_array, sprintf, strlen;
+use function extension_loaded, function_exists, is_array, ord, sprintf, strlen;
 
 
 /**
@@ -376,10 +376,15 @@ class RobotLoader
 				$expected = null;
 			}
 
-			if ($token->text === '{') {
-				$level++;
-			} elseif ($token->text === '}') {
-				$level--;
+			switch ($token->id) {
+				case T_CURLY_OPEN:
+				case T_DOLLAR_OPEN_CURLY_BRACES:
+				case ord('{'):
+					$level++;
+					break;
+
+				case ord('}'):
+					$level--;
 			}
 		}
 
@@ -550,6 +555,6 @@ class RobotLoader
 	/** @return array{list<string>, list<string>, list<string>, list<string>, string} */
 	protected function generateCacheKey(): array
 	{
-		return [$this->ignoreDirs, $this->acceptFiles, $this->scanPaths, $this->excludeDirs, 'v2'];
+		return [$this->ignoreDirs, $this->acceptFiles, $this->scanPaths, $this->excludeDirs, 'v3'];
 	}
 }
