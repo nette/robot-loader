@@ -1,6 +1,9 @@
 RobotLoader: comfortable autoloading
 ====================================
 
+> [!WARNING]
+> Version 2.3 has not been supported since 2/2017. Please upgrade to the [latest version](https://github.com/nette/robot-loader).
+
 [![Downloads this Month](https://img.shields.io/packagist/dm/nette/robot-loader.svg)](https://packagist.org/packages/nette/robot-loader)
 [![Build Status](https://travis-ci.org/nette/robot-loader.svg?branch=v2.3)](https://travis-ci.org/nette/robot-loader)
 
