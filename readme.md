@@ -1,6 +1,9 @@
 RobotLoader: comfortable autoloading
 ====================================
 
+> [!WARNING]
+> Version 3.3 has reached its end of support. Please upgrade to the [latest version](https://github.com/nette/robot-loader).
+
 [![Downloads this Month](https://img.shields.io/packagist/dm/nette/robot-loader.svg)](https://packagist.org/packages/nette/robot-loader)
 [![Tests](https://github.com/nette/robot-loader/workflows/Tests/badge.svg?branch=master)](https://github.com/nette/robot-loader/actions)
 [![Coverage Status](https://coveralls.io/repos/github/nette/robot-loader/badge.svg?branch=master)](https://coveralls.io/github/nette/robot-loader?branch=master)
