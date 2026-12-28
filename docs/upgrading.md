@@ -1,5 +1,9 @@
 # Upgrading nette/robot-loader
 
+## 4.1.5
+
+- **Changed** `Nette\Loaders\RobotLoader` now ignores classes, interfaces, traits and enums declared inside a control structure in the alternative syntax, such as `if (...): ... endif`, the same as inside braces; previously they were indexed and autoloaded; load the file containing them with `require` (0f839eb9)
+
 ## 4.1.3
 
 - **Renamed** `Nette\Loaders\RobotLoader::setTempDirectory()` → `Nette\Loaders\RobotLoader::setCacheDirectory()`; the old name is silently deprecated (b86bf5ae)
