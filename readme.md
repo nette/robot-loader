@@ -92,7 +92,7 @@ If RobotLoader encounters a duplicate class name during indexing, it will throw 
 
 If you want RobotLoader to skip certain directories, use `$loader->excludeDirectory('temp')` (can be called multiple times or pass multiple directories).
 
-By default, RobotLoader reports errors in PHP files by throwing a `ParseError` exception. This can be suppressed using `$loader->reportParseErrors(false)`.
+By default, RobotLoader reports errors in PHP files by throwing a `CompileError` exception, most often its subclass `ParseError`. This can be suppressed using `$loader->reportParseErrors(false)`.
 
  <!---->
 

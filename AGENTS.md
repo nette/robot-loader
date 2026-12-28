@@ -210,6 +210,8 @@ Assert::exception(fn() => $code(), ExceptionClass::class, 'Message pattern %a%')
 - Garbage collection with file locking for parallel safety
 - Automatically used by tests for cache directories
 
+Never run two test suites at once in one checkout: `RobotLoader.stress.phpt` shares its cache in `tests/tmp`, so they fail on each other's lock files.
+
 ## Coding Conventions
 
 Follows **Nette Coding Standard** (based on PSR-12) with these specifics:
@@ -222,7 +224,7 @@ Follows **Nette Coding Standard** (based on PSR-12) with these specifics:
 
 ### Exception Handling
 
-- `ParseError` - PHP syntax errors in scanned files (configurable)
+- `CompileError`, most often its subclass `ParseError` - PHP errors in scanned files (configurable)
 - `Nette\InvalidStateException` - Duplicate class definitions
 - `Nette\IOException` - Directory not found
 - `Nette\InvalidArgumentException` - Cache directory path is not absolute
