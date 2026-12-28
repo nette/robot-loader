@@ -210,18 +210,6 @@ Assert::exception(fn() => $code(), ExceptionClass::class, 'Message pattern %a%')
 - Garbage collection with file locking for parallel safety
 - Automatically used by tests for cache directories
 
-### Test Coverage Areas
-
-1. **RobotLoader.phpt** - Basic functionality, directory/file scanning, exclusions
-2. **RobotLoader.rebuild.phpt** - Cache rebuild behavior
-3. **RobotLoader.renamed.phpt** - File rename detection
-4. **RobotLoader.caseSensitivity.phpt** - Case-sensitive class matching
-5. **RobotLoader.relative.phpt** - Relative path handling
-6. **RobotLoader.phar.phpt** - PHAR archive support
-7. **RobotLoader.stress.phpt** - Concurrency testing (50 parallel runs via `@multiple`)
-8. **RobotLoader.emptyArrayVariadicArgument.phpt** - Edge case handling
-9. **types/TypesTest.phpt** - PHPStan type inference test
-
 ## Coding Conventions
 
 Follows **Nette Coding Standard** (based on PSR-12) with these specifics:
