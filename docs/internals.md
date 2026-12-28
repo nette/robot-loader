@@ -59,9 +59,9 @@ trait/enum name **only when the current brace `$level` equals `$minLevel`**.
 so declarations are captured at the namespace's base level and **anything nested
 inside a function or conditional is ignored**. `$level` is counted **by token id, not
 by token text**: a fragment of an interpolated string can be exactly `{` or `}`,
-and `${` opens a level that a plain `}` closes. A `ParseError` is rethrown with
-the offending file path patched in (via reflection on the exception's `file`),
-unless `reportParseErrors` is off.
+and `${` opens a level that a plain `}` closes. A `CompileError`, usually its
+child `ParseError`, is rethrown with the offending file path patched in (via
+reflection on the exception's `file`), unless `reportParseErrors` is off.
 
 ## Cache atomicity: the platform split (highest-value, most "why")
 

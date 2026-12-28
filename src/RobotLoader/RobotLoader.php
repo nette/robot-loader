@@ -329,7 +329,7 @@ class RobotLoader
 
 		try {
 			$tokens = \PhpToken::tokenize($code, TOKEN_PARSE);
-		} catch (\ParseError $e) {
+		} catch (\CompileError $e) {
 			if ($this->reportParseErrors) {
 				$rp = new \ReflectionProperty($e, 'file');
 				$rp->setValue($e, $file);
